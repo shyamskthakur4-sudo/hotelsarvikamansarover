@@ -1,11 +1,13 @@
 /**
- * HOTEL SARVIKA MANSAROVER - 3D SPATIAL & SCROLL ENGINE
+ * HOTEL SARVIKA MANSAROVAR - 3D SPATIAL & SCROLL ENGINE
  * Pure vanilla JavaScript with requestAnimationFrame lerping
  * Handcrafted physical depth, dynamic card tilt, specular sheen & scroll reveal
  */
 
 (function () {
   'use strict';
+
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Smooth lerp state
   const mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
@@ -14,8 +16,9 @@
 
   // Cache Elements
   const heroSection = document.querySelector('.hero-immersive-section');
+  const heroCarousel = document.querySelector('.hero-carousel');
   const heroCard = document.querySelector('.hero-content-wrap, .hero-editorial-card');
-  const heroReservationBar = document.querySelector('.reservation-bar-glass');
+  const compareTableWrapper = document.querySelector('.compare-table-wrapper');
 
   // 1. Reading Progress Bar
   const progressBar = document.createElement('div');
@@ -34,54 +37,20 @@
   `;
   document.body.appendChild(progressBar);
 
-  // 2. Back to Top Floating Button
+  // 2. Back to Top Floating Button (positioned via CSS for mobile/desktop safety)
   const backToTopBtn = document.createElement('button');
+  backToTopBtn.type = 'button';
   backToTopBtn.className = 'back-to-top-btn';
   backToTopBtn.setAttribute('aria-label', 'Back to top of page');
   backToTopBtn.innerHTML = `
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polyline points="18 15 12 9 6 15"></polyline>
     </svg>
-  `;
-  backToTopBtn.style.cssText = `
-    position: fixed;
-    bottom: 24px;
-    right: 20px;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    color: #9A783E;
-    border: 1.5px solid rgba(154, 120, 62, 0.35);
-    box-shadow: 0 8px 24px rgba(26, 24, 22, 0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 990;
-    opacity: 0;
-    transform: translateY(20px);
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    pointer-events: none;
   `;
   document.body.appendChild(backToTopBtn);
 
   backToTopBtn.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  backToTopBtn.addEventListener('mouseenter', () => {
-    backToTopBtn.style.background = 'linear-gradient(135deg, #CBB279 0%, #9A783E 100%)';
-    backToTopBtn.style.color = '#FFFFFF';
-    backToTopBtn.style.transform = 'translateY(-3px) scale(1.08)';
-    backToTopBtn.style.boxShadow = '0 12px 28px rgba(154, 120, 62, 0.35)';
-  });
-
-  backToTopBtn.addEventListener('mouseleave', () => {
-    backToTopBtn.style.background = '#FFFFFF';
-    backToTopBtn.style.color = '#9A783E';
-    backToTopBtn.style.transform = 'translateY(0) scale(1)';
-    backToTopBtn.style.boxShadow = '0 8px 24px rgba(26, 24, 22, 0.12)';
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   });
 
   // Track Mouse Position for Hero Parallax
@@ -91,6 +60,22 @@
     mouse.targetX = x;
     mouse.targetY = y;
   }, { passive: true });
+
+  function updateBackToTopState() {
+    const shouldShow = scrollY > 450;
+    let overlapsTableOnMobile = false;
+
+    if (shouldShow && compareTableWrapper && window.innerWidth < 768) {
+      const rect = compareTableWrapper.getBoundingClientRect();
+      const btnBottomZoneTop = window.innerHeight - 84;
+      const btnBottomZoneBottom = window.innerHeight - 8;
+      if (rect.top < btnBottomZoneBottom && rect.bottom > btnBottomZoneTop) {
+        overlapsTableOnMobile = true;
+      }
+    }
+
+    backToTopBtn.classList.toggle('visible', shouldShow && !overlapsTableOnMobile);
+  }
 
   // Track Scroll Position
   window.addEventListener('scroll', () => {
@@ -103,16 +88,7 @@
       progressBar.style.width = `${progress}%`;
     }
 
-    // Toggle Back to Top visibility
-    if (scrollY > 450) {
-      backToTopBtn.style.opacity = '1';
-      backToTopBtn.style.transform = 'translateY(0)';
-      backToTopBtn.style.pointerEvents = 'auto';
-    } else {
-      backToTopBtn.style.opacity = '0';
-      backToTopBtn.style.transform = 'translateY(20px)';
-      backToTopBtn.style.pointerEvents = 'none';
-    }
+    updateBackToTopState();
 
     // Request animation tick
     if (!ticking) {
@@ -121,11 +97,15 @@
     }
   }, { passive: true });
 
+  window.addEventListener('resize', updateBackToTopState, { passive: true });
+
   function updateScrollScene() {
-    // Subtle background parallax on hero section
-    if (heroSection && scrollY < window.innerHeight * 1.2) {
-      const heroOffset = scrollY * 0.22;
-      heroSection.style.backgroundPositionY = `calc(50% + ${heroOffset}px)`;
+    // Subtle transform parallax on hero background carousel (desktop + motion-safe)
+    if (!prefersReducedMotion && window.innerWidth >= 992 && heroSection && heroCarousel && scrollY < window.innerHeight * 1.2) {
+      const heroOffset = Math.min(80, scrollY * 0.14);
+      heroCarousel.style.transform = `translate3d(0, ${heroOffset.toFixed(1)}px, 0) scale(1.04)`;
+    } else if (heroCarousel) {
+      heroCarousel.style.transform = 'none';
     }
 
     ticking = false;
@@ -133,11 +113,13 @@
 
   // Continuous Lerp Loop for 3D Hero Perspective
   function render3DHero() {
-    if (window.innerWidth < 992) {
+    if (prefersReducedMotion || window.innerWidth < 992) {
       if (heroCard && heroCard.style.transform !== 'none') {
         heroCard.style.transform = 'none';
       }
-      requestAnimationFrame(render3DHero);
+      if (!prefersReducedMotion) {
+        requestAnimationFrame(render3DHero);
+      }
       return;
     }
 
@@ -145,15 +127,15 @@
     mouse.y += (mouse.targetY - mouse.y) * 0.06;
 
     if (heroCard && scrollY < window.innerHeight) {
-      const rotY = mouse.x * 3.5;  // Max 3.5 deg
-      const rotX = -mouse.y * 3.5; // Max 3.5 deg
+      const rotY = mouse.x * 2.5;
+      const rotX = -mouse.y * 2.5;
       heroCard.style.transform = `perspective(1200px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
     }
 
     requestAnimationFrame(render3DHero);
   }
 
-  if (heroCard) {
+  if (heroCard && !prefersReducedMotion) {
     heroCard.style.transition = 'transform 0.15s ease-out';
     requestAnimationFrame(render3DHero);
   }

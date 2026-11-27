@@ -15,7 +15,9 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
 const server = http.createServer((req, res) => {
@@ -29,7 +31,12 @@ const server = http.createServer((req, res) => {
 
   // Prevent directory traversal
   const safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, '');
-  const filePath = path.join(ROOT, safePath);
+  let filePath = path.join(ROOT, safePath);
+
+  // Support extensionless clean routes (e.g. /rooms -> rooms.html)
+  if (!path.extname(filePath) && fs.existsSync(filePath + '.html')) {
+    filePath = filePath + '.html';
+  }
 
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
@@ -66,7 +73,7 @@ server.on('error', (err) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('========================================================');
-  console.log('  HOTEL SARVIKA MANSAROVER - HIGH PERFORMANCE SERVER');
+  console.log('  HOTEL SARVIKA MANSAROVAR - HIGH PERFORMANCE SERVER');
   console.log(`  Local URL   : http://localhost:${server.address().port}/`);
   console.log(`  Serving dir : ${ROOT}`);
   console.log('========================================================');
