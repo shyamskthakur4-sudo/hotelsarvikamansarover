@@ -26,7 +26,7 @@ if ($null -eq $listener) {
 $url = "http://localhost:$Port/"
 
 Write-Output "=========================================================="
-Write-Output "  HOTEL SARVIKA MANSAROVER - LOCAL WEB SERVER"
+Write-Output "  HOTEL SARVIKA MANSAROVAR - LOCAL WEB SERVER"
 Write-Output "  Serving Directory : $Root"
 Write-Output "  Website URL       : $url"
 Write-Output "=========================================================="
