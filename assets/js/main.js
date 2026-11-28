@@ -84,12 +84,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 2. Full-Bleed Architectural Hero Crossfade Slider (2s Autoplay + Manual Slide)
+  // 2. Full-Bleed Architectural Hero Crossfade Slider (4s Autoplay + Manual Slide)
   const heroSection = document.querySelector('.hero-section');
   const heroSlides = Array.from(document.querySelectorAll('.hero-slide-item'));
   if (heroSection && heroSlides.length > 0) {
     const statusRegion = document.getElementById('heroCarouselStatus');
-    const AUTOPLAY_MS = 2000;
+    const AUTOPLAY_MS = 4000;
 
     let currentIdx = 0;
     let autoplayTimer = null;
