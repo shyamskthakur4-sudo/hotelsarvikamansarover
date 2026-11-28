@@ -84,38 +84,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 2. Full-Bleed Architectural Hero Crossfade Slider (01 / 03)
+  // 2. Full-Bleed Architectural Hero Crossfade Slider (2s Autoplay + Manual Slide)
   const heroSection = document.querySelector('.hero-section');
   const heroSlides = Array.from(document.querySelectorAll('.hero-slide-item'));
   if (heroSection && heroSlides.length > 0) {
-    const counterEl = document.getElementById('heroCounter');
-    const indicatorsContainer = document.querySelector('.hero-progress-track');
-    const prevBtn = document.querySelector('.hero-arrow-btn[data-direction="previous"]');
-    const nextBtn = document.querySelector('.hero-arrow-btn[data-direction="next"]');
-    const pauseBtn = document.getElementById('heroPauseBtn');
     const statusRegion = document.getElementById('heroCarouselStatus');
+    const AUTOPLAY_MS = 2000;
 
     let currentIdx = 0;
-    let userPaused = prefersReducedMotion;
     let autoplayTimer = null;
-
-    const indicatorBtns = [];
-    if (indicatorsContainer) {
-      indicatorsContainer.innerHTML = '';
-      heroSlides.forEach((slide, i) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hero-progress-btn';
-        btn.setAttribute('aria-label', slide.getAttribute('data-label') || `Show slide ${i + 1}`);
-        btn.innerHTML = '<span class="hero-progress-bar" aria-hidden="true"></span>';
-        btn.addEventListener('click', () => {
-          setSlide(i, true);
-          resetAutoplay();
-        });
-        indicatorsContainer.appendChild(btn);
-        indicatorBtns.push(btn);
-      });
-    }
 
     const setSlide = (idx, announce = false) => {
       const total = heroSlides.length;
@@ -124,23 +101,16 @@ document.addEventListener('DOMContentLoaded', () => {
       heroSlides.forEach((slide, i) => {
         slide.classList.toggle('is-active', i === currentIdx);
       });
-      indicatorBtns.forEach((btn, i) => {
-        if (i === currentIdx) btn.setAttribute('aria-current', 'true');
-        else btn.removeAttribute('aria-current');
-      });
-      if (counterEl) {
-        counterEl.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-      }
       if (announce && statusRegion) {
         statusRegion.textContent = `Slide ${currentIdx + 1} of ${total}: ${heroSlides[currentIdx].getAttribute('data-label') || ''}`;
       }
     };
 
     const startAutoplay = () => {
-      if (userPaused || prefersReducedMotion || autoplayTimer) return;
+      if (prefersReducedMotion || autoplayTimer || heroSlides.length < 2) return;
       autoplayTimer = setInterval(() => {
         if (!document.hidden) setSlide(currentIdx + 1, false);
-      }, 5500);
+      }, AUTOPLAY_MS);
     };
 
     const stopAutoplay = () => {
@@ -155,67 +125,99 @@ document.addEventListener('DOMContentLoaded', () => {
       startAutoplay();
     };
 
-    const syncPauseBtn = () => {
-      if (!pauseBtn) return;
-      pauseBtn.setAttribute('aria-label', userPaused ? 'Play hero slideshow' : 'Pause hero slideshow');
-      pauseBtn.innerHTML = userPaused
-        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>'
-        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
-    };
+    const isInteractiveTarget = (target) =>
+      Boolean(target?.closest?.('.hero-availability-bar, a, button, input, select, textarea'));
 
-    prevBtn?.addEventListener('click', () => {
-      setSlide(currentIdx - 1, true);
-      resetAutoplay();
-    });
+    // Touch swipe for mobile/tablet
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchActive = false;
 
-    nextBtn?.addEventListener('click', () => {
-      setSlide(currentIdx + 1, true);
-      resetAutoplay();
-    });
-
-    pauseBtn?.addEventListener('click', () => {
-      userPaused = !userPaused;
-      syncPauseBtn();
-      if (userPaused) stopAutoplay();
-      else startAutoplay();
-    });
-
-    heroSection.addEventListener('pointerenter', stopAutoplay);
-    heroSection.addEventListener('pointerleave', startAutoplay);
-    heroSection.addEventListener('focusin', stopAutoplay);
-    heroSection.addEventListener('focusout', (e) => {
-      if (!heroSection.contains(e.relatedTarget)) startAutoplay();
-    });
-
-    // Touch swipe on hero
-    let startX = 0;
-    let startY = 0;
     heroSection.addEventListener(
       'touchstart',
       (e) => {
-        if (e.touches.length !== 1) return;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-      },
-      { passive: true }
-    );
-    heroSection.addEventListener(
-      'touchend',
-      (e) => {
-        if (e.changedTouches.length !== 1) return;
-        if (e.target.closest('.hero-availability-bar')) return;
-        const dx = e.changedTouches[0].clientX - startX;
-        const dy = e.changedTouches[0].clientY - startY;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          setSlide(currentIdx + (dx < 0 ? 1 : -1), true);
-          resetAutoplay();
-        }
+        if (e.touches.length !== 1 || isInteractiveTarget(e.target)) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchActive = true;
+        stopAutoplay();
       },
       { passive: true }
     );
 
+    heroSection.addEventListener(
+      'touchend',
+      (e) => {
+        if (!touchActive) return;
+        touchActive = false;
+        if (e.changedTouches.length === 1) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            setSlide(currentIdx + (dx < 0 ? 1 : -1), true);
+          }
+        }
+        resetAutoplay();
+      },
+      { passive: true }
+    );
+
+    heroSection.addEventListener(
+      'touchcancel',
+      () => {
+        if (!touchActive) return;
+        touchActive = false;
+        resetAutoplay();
+      },
+      { passive: true }
+    );
+
+    // Mouse/pen horizontal drag for desktop manual sliding
+    let pointerStartX = 0;
+    let pointerStartY = 0;
+    let pointerActive = false;
+
+    heroSection.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0 || isInteractiveTarget(e.target)) return;
+      pointerStartX = e.clientX;
+      pointerStartY = e.clientY;
+      pointerActive = true;
+      stopAutoplay();
+    });
+
+    const handlePointerRelease = (e) => {
+      if (!pointerActive || e.pointerType === 'touch') return;
+      pointerActive = false;
+      const dx = e.clientX - pointerStartX;
+      const dy = e.clientY - pointerStartY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        setSlide(currentIdx + (dx < 0 ? 1 : -1), true);
+      }
+      resetAutoplay();
+    };
+
+    window.addEventListener('pointerup', handlePointerRelease);
+    window.addEventListener('pointercancel', () => {
+      if (!pointerActive) return;
+      pointerActive = false;
+      resetAutoplay();
+    });
+
+    // Keyboard slide support when hero is focused
+    heroSection.addEventListener('keydown', (e) => {
+      if (isInteractiveTarget(e.target)) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSlide(currentIdx + 1, true);
+        resetAutoplay();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSlide(currentIdx - 1, true);
+        resetAutoplay();
+      }
+    });
+
     setSlide(0, false);
-    syncPauseBtn();
     startAutoplay();
   }
 

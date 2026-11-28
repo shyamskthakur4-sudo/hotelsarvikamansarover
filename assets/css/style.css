@@ -495,12 +495,10 @@ h1, h2, h3, h4 {
   );
   backdrop-filter: blur(24px) saturate(185%);
   -webkit-backdrop-filter: blur(24px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  border: 0;
   box-shadow:
-    0 8px 32px rgba(18, 18, 18, 0.08),
-    0 1px 3px rgba(18, 18, 18, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(18, 18, 18, 0.05);
+    0 8px 32px rgba(18, 18, 18, 0.1),
+    0 1px 3px rgba(18, 18, 18, 0.05);
 }
 
 @media (min-width: 768px) {
@@ -862,6 +860,12 @@ main {
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.hero-section:active {
+  cursor: grabbing;
 }
 
 @media (min-width: 1024px) {
@@ -874,13 +878,15 @@ main {
   position: absolute;
   inset: 0;
   z-index: 1;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hero-slide-item {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.9s var(--ease-arch);
+  transition: opacity 0.65s var(--ease-arch);
 }
 
 .hero-slide-item.is-active {
@@ -893,6 +899,9 @@ main {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .hero-vignette {
@@ -934,7 +943,7 @@ main {
     flex-direction: row;
     align-items: flex-end;
     justify-content: space-between;
-    margin-bottom: 40px;
+    margin-bottom: 36px;
   }
 }
 
@@ -961,83 +970,18 @@ main {
   }
 }
 
-.hero-controls-cluster {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  align-self: flex-start;
-}
-
-@media (min-width: 1024px) {
-  .hero-controls-cluster {
-    gap: 14px;
-    align-self: flex-end;
-  }
-}
-
-.hero-counter {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  color: #FFFFFF;
-}
-
-.hero-progress-track {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.hero-progress-btn {
-  width: 24px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.hero-progress-bar {
-  display: block;
-  width: 100%;
-  height: 2px;
-  background-color: rgba(255, 255, 255, 0.3);
-  transition: background-color 0.3s var(--ease-arch);
-}
-
-.hero-progress-btn[aria-current="true"] .hero-progress-bar {
-  background-color: #FFFFFF;
-}
-
-.hero-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 10px;
-  color: #FFFFFF;
-  background-color: rgba(18, 18, 18, 0.38);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: background-color 0.25s var(--ease-arch), border-color 0.25s var(--ease-arch);
-}
-
-.hero-icon-btn:hover {
-  background-color: var(--obsidian);
-  border-color: #FFFFFF;
-}
-
 /* Compact Glossy Availability Bar on Mobile + Desktop */
 .hero-availability-bar {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 245, 242, 0.88) 100%);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 12px 36px rgba(18, 18, 18, 0.16), inset 0 1px 0 #FFFFFF;
+  border: 0;
+  box-shadow: 0 12px 36px rgba(18, 18, 18, 0.16);
   border-radius: 14px;
   overflow: hidden;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  cursor: auto;
 }
 
 @media (min-width: 900px) {
@@ -2745,14 +2689,12 @@ main {
     rgba(22, 22, 22, 0.78) 0%,
     rgba(12, 12, 12, 0.66) 100%
   );
+  background-clip: padding-box;
   backdrop-filter: blur(24px) saturate(185%);
   -webkit-backdrop-filter: blur(24px) saturate(185%);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    0 12px 34px rgba(0, 0, 0, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  border: 0;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
 }
 
 @media (min-width: 768px) {
@@ -2788,7 +2730,7 @@ main {
     rgba(246, 245, 242, 0.92) 100%
   );
   color: var(--obsidian);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2), inset 0 1px 0 #FFFFFF;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 }
 
 .concierge-bar-action[data-open-booking]:hover {
